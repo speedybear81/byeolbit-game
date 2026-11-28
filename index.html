@@ -154,7 +154,7 @@ const CH={
  bom:{id:'bom',name:'봄이',hair:'#F472B6',hair2:'#DB2777',boot:'#fff',style:'twin',weapon:'hammer',range:85,dmg:15,kb:true,d1:'하트 뿅망치',d2:'세게 날려요!',sp:'왕하트 쿵!'}
 };
 const OUTFITS={byeol:[['#8B5CF6','#E9D5FF'],['#22C55E','#DCFCE7'],['#F97316','#FFEDD5']],sol:[['#FB7185','#FFE4E6'],['#6366F1','#E0E7FF'],['#EAB308','#FEF9C3']],bom:[['#38BDF8','#E0F2FE'],['#A855F7','#F3E8FF'],['#10B981','#D1FAE5']]};
-function lookOf(id){const o=OUTFITS[id][save.outfit[id]||0]||OUTFITS[id][0];const acc=Object.assign({},save.equip[id]||{});
+function lookOf(id){const o=OUTFITS[id][save.outfit[id]||0]||OUTFITS[id][0];const acc=Object.assign({},save.equip[id]||{});if(shopPrev&&state==='shop'&&shopPrev.cid===id)acc[shopPrev.it.slot]=shopPrev.it.id;
  const L=Object.assign({},CH[id],{outfit:o[0],outfit2:o[1],acc,pin:CH[id].style});
  const hs=ITEM[acc.hair];if(hs)L.style=hs.style;
  const hc=ITEM[acc.hcol];if(hc){if(hc.col==='aurora'){L.aurora=true;L.hair='#7cf5c4';L.hair2='#9f7aea';}else if(hc.col==='rainbow'){L.rainbow=true;L.hair='#ff9ecf';L.hair2='#c4a7ff';}else{L.hair=hc.col[0];L.hair2=hc.col[1];}}
@@ -294,7 +294,7 @@ addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.targe
  if(code==='KeyP'||code==='Escape'){if(state==='play')setState('pause');else if(state==='pause')setState('play');else if(['stagesel','shop','book'].includes(state))setState(state==='stagesel'?'select':'title');}
  if(state==='select'){if(code==='ArrowLeft')selIdx=(selIdx+2)%3;if(code==='ArrowRight')selIdx=(selIdx+1)%3;const n={Digit1:0,Digit2:1,Digit3:2}[code];if(n!=null)pickChar(n);if(code==='KeyE'){save.diff=DIFF_KEYS[(DIFF_KEYS.indexOf(save.diff)+1)%DIFF_KEYS.length];persist();}if(code==='KeyT'){save.mode=save.mode==='duo'?'solo':'duo';picks=[];persist();}}
  else if(state==='stagesel'){const n={Digit1:0,Digit2:1,Digit3:2,Digit4:3,Digit5:4}[code];if(n!=null&&n<=save.unlocked)beginRun(n);}
- else if(state==='shop'){if(code==='ArrowLeft')shopChar=(shopChar+2)%3;if(code==='ArrowRight')shopChar=(shopChar+1)%3;}
+ else if(state==='shop'){if(shopPrev){if(code==='Enter'||code==='Space')shopBuy();else if(code==='Escape')shopPrev=null;return;}if(code==='ArrowLeft')shopChar=(shopChar+2)%3;if(code==='ArrowRight')shopChar=(shopChar+1)%3;}
 });
 addEventListener('keyup',e=>{const code=e.code;for(const pi of [0,1]){const I=inp[pi];if(DIRS[code]&&(keyPlayer(code)===pi||save.mode!=='duo'))I[DIRS[code]]=0;if(ATK.includes(code))I.atkHeld=false;}});
 addEventListener('blur',()=>{for(const I of inp){I.l=I.r=I.u=I.d=0;I.atkHeld=false;}if(state==='play')setState('pause');});
@@ -344,10 +344,10 @@ document.getElementById('nameNo').addEventListener('click',()=>nameDone(false));
 nameIn.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)nameDone(true);if(e.key==='Escape')nameDone(false);});
 
 /* ---------- 상태 ---------- */
-let state='title',stateT=0,selIdx=0,chosen=['byeol'],picks=[],stageIdx=0,menuCam=0,T=0,runStars=0,shopChar=0,shopMsg='',shopMsgT=0;
+let state='title',stateT=0,selIdx=0,chosen=['byeol'],picks=[],stageIdx=0,menuCam=0,T=0,runStars=0,shopChar=0,shopMsg='',shopMsgT=0,shopPrev=null;
 let G=null,players=[],endParts=[],fwT=0;
 const P1=()=>players[0];
-function setState(s){state=s;stateT=0;document.body.classList.toggle('playing',s==='play');document.body.classList.toggle('duo',save.mode==='duo');
+function setState(s){state=s;shopPrev=null;stateT=0;document.body.classList.toggle('playing',s==='play');document.body.classList.toggle('duo',save.mode==='duo');
  if(s==='code'){codeOut.value=makeCode();codeMsg.textContent='';codeBox.classList.add('show');}
  if(s==='name'){nameIn.value=save.name||'';nameBox.classList.add('show');setTimeout(()=>{try{nameIn.focus();}catch(_){}},50);}}
 function pickChar(i){const id=ORDER[i];selIdx=i;SFX.pick();
@@ -654,13 +654,20 @@ function updateCam(dt){const al=alive().length?alive():players;const cx=al.reduc
 function owned(id){return save.owned.includes(id);}
 let shopTab='hair';
 const TAB_W=(590-8*4)/9;
+const PV={x:380,y:128,w:540,h:372};
+function shopBuy(){const P=shopPrev;if(!P)return;const it=P.it;shopPrev=null;
+ if(save.stars>=it.price&&!owned(it.id)){save.stars-=it.price;save.owned.push(it.id);equipItem(it,P.cid,true);shopMsg=`${it.name} 샀어요!`;SFX.buy();shopMsgT=2;persist();}}
 function shopTap(x,y){
+ if(shopPrev){const P=shopPrev,ok=save.stars>=P.it.price,bY=PV.y+PV.h-82;
+  if(ok&&inRect(x,y,PV.x+40,bY,215,60)){shopBuy();return;}
+  if(inRect(x,y,ok?PV.x+285:PV.x+162,bY,ok?215:215,60)||!inRect(x,y,PV.x,PV.y,PV.w,PV.h)){shopPrev=null;SFX.pop();}
+  return;}
  if(inRect(x,y,16,14,130,50)){SFX.tap();setState('title');return;}
  if(Math.hypot(x-60,y-300)<30){shopChar=(shopChar+2)%3;SFX.tap();return;}
  if(Math.hypot(x-290,y-300)<30){shopChar=(shopChar+1)%3;SFX.tap();return;}
  SHOP_TABS.forEach((tb,i)=>{if(inRect(x,y,350+i*(TAB_W+4),70,TAB_W,42)){shopTab=tb[0];SFX.tap();}});
  const list=ITEMS.filter(it=>it.slot===shopTab);list.forEach((it,i)=>{const [bx,by,cw]=cellPos(i,list.length);if(!inRect(x,y,bx,by,cw,118))return;const cid=ORDER[shopChar];
-  if(!owned(it.id)){if(save.stars>=it.price){save.stars-=it.price;save.owned.push(it.id);equipItem(it,cid,true);shopMsg=`${it.name} 샀어요!`;SFX.buy();}else{shopMsg=`별이 ${it.price-save.stars}개 더 필요해요`;SFX.no();}}
+  if(!owned(it.id)){shopPrev={it,cid,t:0};SFX.tap();return;}
   else{const on=isOn(it,cid);equipItem(it,cid,!on);shopMsg=on?(it.slot==='pet'?'집에서 쉬어요':'벗었어요'):(it.slot==='pet'?'같이 가요!':'입었어요!');if(on)SFX.pop();else SFX.equip();}
   shopMsgT=2;persist();});}
 function cellPos(i,n){const cols=n>9?4:3,cw=cols===4?140.5:190,gap=cols===4?8:8;return[350+(i%cols)*(cw+gap),122+Math.floor(i/cols)*126,cw];}
@@ -1202,12 +1209,14 @@ function drawStageSel(){bgGrad();
  txt('앞 스테이지를 깨면 다음 스테이지가 열려요',W/2,470,18,'#fff');}
 function drawShop(){bgGrad();
  button(16,14,130,50,'← 뒤로','rgba(255,255,255,.25)',20);txt('꾸미기 상점',W/2-40,38,32,'#fff');starPill(690,16,save.stars);
- const cid=ORDER[shopChar];const L=lookOf(cid);const pk=(save.equip[cid]||{}).pet;
+ const cid=ORDER[shopChar];const L=lookOf(cid);const pk=(shopPrev&&shopPrev.it.slot==='pet')?shopPrev.it.id:(save.equip[cid]||{}).pet;
  c.fillStyle='rgba(255,255,255,.93)';rr(20,80,310,430,26);c.fill();c.fillStyle=L.outfit2;rr(40,98,270,300,20);c.fill();
  drawPerson(L,{facing:1,animT:T,dance:true},165,372,2);
  if(PETS[pk])drawPet({kind:pk,animT:T,dir:1,z:PETS[pk].fly?40:0,moving:true},270,392);
  button(30,272,60,56,'◀','#7c5cff',22);button(260,272,60,56,'▶','#7c5cff',22);
- txt(L.name,175,428,30,L.hair2);txt(shopMsgT>0?shopMsg:'눌러서 사고, 입고, 데려가요',175,466,16,shopMsgT>0?'#e64980':'#7a5ca8',null,true);
+ if(shopPrev){shopPrev.t+=1/60;if(shopPrev.it.slot==='fx'){for(let i=0;i<6;i++){const a=T*3+i*1.047,r=70+Math.sin(T*4+i)*12;c.fillStyle=['#FFD43B','#ff8fc0','#b197fc'][i%3];star(205+Math.cos(a)*r,250+Math.sin(a)*r*.8,9+Math.sin(T*6+i)*3);c.fill();}}
+  c.fillStyle='#ff6b9a';rr(105,104,140,34,17);c.fill();txt('미리보기',175,122,18,'#fff',null,true);}
+ txt(L.name,175,428,30,L.hair2);txt(shopMsgT>0?shopMsg:'눌러서 입어 보고, 사고, 데려가요',175,466,16,shopMsgT>0?'#e64980':'#7a5ca8',null,true);
  txt('한 번 더 누르면 벗어요',175,490,13,'#9c88c9',null,true);
  SHOP_TABS.forEach((tb,i)=>{const x=350+i*(TAB_W+4),on=tb[0]===shopTab;c.fillStyle=on?'#ff6b9a':'rgba(255,255,255,.28)';rr(x,70,TAB_W,42,14);c.fill();txt(tb[1],x+TAB_W/2,91,13,'#fff',null,!on);});
  const list=ITEMS.filter(it=>it.slot===shopTab);list.forEach((it,i)=>{const [bx,by,cw]=cellPos(i,list.length);const mx=bx+cw/2;const own=owned(it.id),on=own&&isOn(it,cid);
@@ -1215,7 +1224,22 @@ function drawShop(){bgGrad();
   c.save();rr(bx,by,cw,118,18);c.clip();drawItemIcon(it,mx,by+44);c.restore();
   txt(it.name,mx,by+88,cw<150?13:14,'#4a2c7a',null,true);
   if(own)txt(on?(it.slot==='pet'?'같이 가요':'입었어요'):'가졌어요',mx,by+107,13,on?'#e64980':'#7a5ca8',null,true);
-  else{c.fillStyle=save.stars>=it.price?'#FFD43B':'#ccc';star(mx-17,by+107,8);c.fill();txt(String(it.price),mx+9,by+107,14,save.stars>=it.price?'#4a2c7a':'#999',null,true);}});}
+  else{c.fillStyle=save.stars>=it.price?'#FFD43B':'#ccc';star(mx-17,by+107,8);c.fill();txt(String(it.price),mx+9,by+107,14,save.stars>=it.price?'#4a2c7a':'#999',null,true);}});
+ if(shopPrev)drawPreviewBox();}
+function drawPreviewBox(){const P=shopPrev,it=P.it,ok=save.stars>=it.price,k=Math.min(1,P.t*6),{x,y,w,h}=PV;
+ c.fillStyle='rgba(60,20,90,.45)';rr(340,62,610,470,22);c.fill();
+ c.save();c.translate(x+w/2,y+h/2);c.scale(.85+.15*k,.85+.15*k);c.translate(-(x+w/2),-(y+h/2));
+ c.fillStyle='rgba(60,20,80,.25)';rr(x,y+6,w,h,30);c.fill();c.fillStyle='#fff';rr(x,y,w,h,30);c.fill();c.strokeStyle='#ffb3cf';c.lineWidth=6;rr(x,y,w,h,30);c.stroke();
+ c.fillStyle='#fff0f6';circ(x+w/2,y+98,70);c.fill();
+ c.save();c.translate(x+w/2,y+98);c.scale(1.5,1.5);drawItemIcon(it,0,0);c.restore();
+ for(let i=0;i<4;i++){const a=T*1.5+i*1.57;c.fillStyle='#FFD43B';star(x+w/2+Math.cos(a)*92,y+98+Math.sin(a)*60,7);c.fill();}
+ txt(it.name,x+w/2,y+192,28,'#4a2c7a',null,true);
+ c.fillStyle='#FFD43B';star(x+w/2-30,y+234,13);c.fill();txt(String(it.price),x+w/2+12,y+235,26,'#4a2c7a',null,true);
+ txt(ok?'왼쪽에서 입어 본 모습이에요. 살까요?':`별이 ${it.price-save.stars}개 더 필요해요. 별을 더 모아 와요!`,x+w/2,y+268,17,ok?'#7a5ca8':'#e64980',null,true);
+ const bY=y+h-82;
+ if(ok){button(x+40,bY,215,60,'살래요!','#ff6b9a',26);button(x+285,bY,215,60,'안 살래요','#b8a6d9',24);}
+ else button(x+162,bY,215,60,'알겠어요','#b8a6d9',24);
+ c.restore();}
 function drawSticker(key,cx,cy){c.save();c.translate(cx,cy);
  const fake=(o)=>Object.assign({facing:1,animT:T,state:'walk',z:0,hurtT:0,dead:false,horns:1,scale:1},o);
  if(key==='dok')drawDok(fake({col:'#FF6B6B'}),0,0);
