@@ -43,6 +43,12 @@ canvas{display:block;border-radius:10px}
 @media (orientation:portrait){.touch #rot{display:block}}
 #nameBox{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,10,50,.6);touch-action:auto}
 #nameBox.show{display:flex}
+#codeBox{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,10,50,.6);touch-action:auto}
+#codeBox.show{display:flex}
+#codeBox .nb{width:min(560px,94vw);max-height:94vh;overflow:auto;text-align:left}
+#codeBox h2{margin:0 0 6px;font-size:22px}#codeBox p{margin:4px 0 8px;font-size:15px;color:#6b5a8a}
+#codeBox textarea{width:100%;box-sizing:border-box;height:64px;font-size:14px;border-radius:12px;border:3px solid #c4b5fd;padding:8px;color:#4a2c7a;word-break:break-all;resize:none}
+#codeBox .msg{min-height:22px;font-weight:800;color:#e64980;font-size:15px}
 .nb{background:#fff;border-radius:24px;padding:24px;width:min(360px,88vw);text-align:center;color:#4a2c7a}
 .nb label{display:block;font-size:24px;font-weight:900;margin-bottom:14px}
 .nb input{width:100%;box-sizing:border-box;font-size:26px;padding:10px 14px;border-radius:14px;border:3px solid #c4b5fd;text-align:center;font-weight:800;color:#4a2c7a}
@@ -66,6 +72,10 @@ canvas{display:block;border-radius:10px}
   <div class="btn j" id="bJ2">점프</div>
   <div class="btn s" id="bS2">필살</div>
 </div>
+<div id="codeBox"><div class="nb"><h2>저장 코드</h2><p>별과 꾸미기, 스티커를 글자로 바꿔둔 코드예요. 복사해서 메모장 등에 보관하면, 앱을 다시 깔아도 불러올 수 있어요.</p>
+<textarea id="codeOut" readonly aria-label="내 저장 코드"></textarea><div class="row"><button id="codeCopy">코드 복사하기</button></div>
+<p style="margin-top:16px">보관해 둔 코드를 붙여넣고 불러오기를 누르세요.</p><textarea id="codeIn" aria-label="불러올 저장 코드" placeholder="BYEOL1-로 시작하는 코드"></textarea>
+<div class="msg" id="codeMsg" role="status"></div><div class="row"><button class="no" id="codeClose">닫기</button><button id="codeLoad">불러오기</button></div></div></div>
 <div id="nameBox"><div class="nb"><label for="nameIn">이름을 알려줘!</label><input id="nameIn" maxlength="8" autocomplete="off" placeholder="예: 별빛"><div class="row"><button class="no" id="nameNo">취소</button><button id="nameOk">좋아!</button></div></div></div>
 <script>
 {
@@ -106,9 +116,24 @@ const inRect=(x,y,rx,ry,rw,rh)=>x>rx&&x<rx+rw&&y>ry&&y<ry+rh;
 
 /* ---------- 저장 (이 기기 브라우저에만) ---------- */
 const SKEY='byeolbit-save-v1';
-let save={unlocked:0,diff:'easy',mode:'solo',outfit:{byeol:0,sol:0,bom:0},stars:0,owned:[],equip:{byeol:{},sol:{},bom:{}},pet:null,seen:{},name:''};
-try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&typeof s==='object'){save=Object.assign(save,s);save.outfit=Object.assign({byeol:0,sol:0,bom:0},s.outfit||{});save.equip=Object.assign({byeol:{},sol:{},bom:{}},s.equip||{});save.seen=Object.assign({},s.seen||{});save.owned=Array.isArray(s.owned)?s.owned:[];save.name=typeof s.name==='string'?s.name.slice(0,8):'';}}catch(e){}
-function persist(){try{localStorage.setItem(SKEY,JSON.stringify(save));}catch(e){}}
+const SBAK='byeolbit-save-bak';
+const freshSave=()=>({ver:1,unlocked:0,diff:'easy',mode:'solo',outfit:{byeol:0,sol:0,bom:0},stars:0,owned:[],equip:{byeol:{},sol:{},bom:{}},pet:null,seen:{},name:''});
+let save=freshSave();
+function applySave(s){if(!s||typeof s!=='object'||Array.isArray(s))throw new Error('bad');const n=freshSave();
+ n.unlocked=clamp(Math.floor(Number(s.unlocked)||0),0,4);n.diff=typeof s.diff==='string'?s.diff:'easy';n.mode=s.mode==='duo'?'duo':'solo';
+ n.stars=Math.max(0,Math.floor(Number(s.stars)||0));n.name=typeof s.name==='string'?s.name.slice(0,8):'';n.pet=typeof s.pet==='string'?s.pet:null;
+ n.owned=Array.isArray(s.owned)?s.owned.filter(x=>typeof x==='string'):[];
+ for(const k of ['byeol','sol','bom']){n.outfit[k]=clamp(Math.floor(Number((s.outfit||{})[k])||0),0,2);const e=(s.equip||{})[k];if(e&&typeof e==='object'){for(const sl in e)if(typeof e[sl]==='string')n.equip[k][sl]=e[sl];}}
+ if(s.seen&&typeof s.seen==='object')for(const k in s.seen)n.seen[k]=1;
+ save=n;}
+{let ok=false;for(const k of [SKEY,SBAK]){try{const r=localStorage.getItem(k);if(r){applySave(JSON.parse(r));ok=true;break;}}catch(e){}}
+ if(!ok){try{const r=localStorage.getItem(SKEY);if(r)localStorage.setItem('byeolbit-save-broken-'+Date.now(),r);}catch(e){}}}
+function persist(){try{const j=JSON.stringify(save);localStorage.setItem(SKEY,j);localStorage.setItem(SBAK,j);}catch(e){}}
+// 저장 코드: 별·수집품을 글자로 바꿔서 옮기기
+function sumHex(str){let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))>>>0;return h.toString(16).padStart(8,'0');}
+function makeCode(){const j=JSON.stringify(save);const b=Array.from(new TextEncoder().encode(j),x=>String.fromCharCode(x)).join('');const b64=btoa(b);return 'BYEOL1-'+b64+'-'+sumHex(b64);}
+function readCode(code){const m=String(code).replace(/\s+/g,'').match(/^BYEOL1-([A-Za-z0-9+/=]+)-([0-9a-f]{8})$/);if(!m||sumHex(m[1])!==m[2])throw new Error('code');
+ const bin=atob(m[1]);const j=new TextDecoder().decode(Uint8Array.from(bin,ch=>ch.charCodeAt(0)));const o=JSON.parse(j);if(!o||typeof o!=='object')throw new Error('code');return o;}
 if(save.pet){for(const k of ['byeol','sol','bom']){save.equip[k]=save.equip[k]||{};if(!save.equip[k].pet)save.equip[k].pet=save.pet;}save.pet=null;persist();}
 const DIFF={easy:{edmg:.6,ehp:.8,wave:-1,spd:1,label:'쉬움',col:'#51cf66'},normal:{edmg:1,ehp:1,wave:0,spd:1,label:'보통',col:'#ff6b9a'},
  hard:{edmg:1.3,ehp:1.3,wave:1,spd:1.1,label:'어려움',col:'#ff922b'},extreme:{edmg:1.7,ehp:1.7,wave:2,spd:1.2,label:'익스트림',col:'#e03131'},
@@ -235,7 +260,7 @@ const SONGS=[
 ];
 let curSong=6,mStep=0,mNext=0;
 function chordOf(s,b){const iv=((b-s.key)%12+12)%12;const maj=s.minor?[3,7,8,10]:[0,5,7];return[0,maj.includes(iv)?4:3,7];}
-function wantSong(){if(['title','select','stagesel','shop','book','name'].includes(state))return 6;if(state==='ending'||state==='clear')return 7;if(G&&G.boss&&!G.bossDead)return 5;return STAGES[stageIdx].song;}
+function wantSong(){if(['title','select','stagesel','shop','book','name','code'].includes(state))return 6;if(state==='ending'||state==='clear')return 7;if(G&&G.boss&&!G.bossDead)return 5;return STAGES[stageIdx].song;}
 function music(){if(!AC||muted||AC.state!=='running'||state==='pause'||state==='name')return;if(state==='clear'&&stateT<2.2){mNext=0;return;}
  const s=SONGS[curSong];const sd=60/s.bpm/2;if(mNext<AC.currentTime)mNext=AC.currentTime+.05;
  while(mNext<AC.currentTime+.15){const t=mNext,st=mStep;const m=s.mel[st%s.mel.length];const b=s.bass[(st/4|0)%s.bass.length];const ch=chordOf(s,b);
@@ -257,7 +282,7 @@ function keyPlayer(code){
  if(save.mode!=='duo'||state!=='play')return 0;
  if(code.startsWith('Arrow')||code==='Comma'||code==='Period'||code==='Slash'||code.startsWith('Numpad'))return 1;return 0;}
 const ATK=['KeyZ','KeyJ','KeyF','Space','Comma','Numpad1'],JMP=['KeyX','KeyK','KeyG','Period','Numpad2'],SPK=['KeyC','KeyL','KeyH','Slash','Numpad3'];
-addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;initAudio();const code=e.code;const pi=keyPlayer(code);const I=inp[pi];
+addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;initAudio();const code=e.code;const pi=keyPlayer(code);const I=inp[pi];
  if(DIRS[code]){I[DIRS[code]]=1;e.preventDefault();}
  if(ATK.includes(code)){I.atk=true;I.atkHeld=true;e.preventDefault();}
  if(JMP.includes(code))I.jump=true;
@@ -282,7 +307,7 @@ bindJoy(document.getElementById('joy2'),document.getElementById('knob2'),inp[1])
 function bindBtn(id,I,key){const b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();I[key]=true;if(key==='atk')I.atkHeld=true;b.classList.add('on');});const up=()=>{b.classList.remove('on');if(key==='atk')I.atkHeld=false;};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);}
 bindBtn('bA',inp[0],'atk');bindBtn('bJ',inp[0],'jump');bindBtn('bS',inp[0],'sp');
 bindBtn('bA2',inp[1],'atk');bindBtn('bJ2',inp[1],'jump');bindBtn('bS2',inp[1],'sp');
-document.addEventListener('touchmove',e=>{if(!(e.target&&e.target.tagName==='INPUT'))e.preventDefault();},{passive:false});
+document.addEventListener('touchmove',e=>{if(!(e.target&&e.target.closest&&e.target.closest('#codeBox,#nameBox')))e.preventDefault();},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 const toCanvas=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];};
 const IN_APP=/; wv\)/.test(navigator.userAgent)||/byeolbit-app/.test(navigator.userAgent);
@@ -298,6 +323,19 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==
 cv.addEventListener('click',e=>{const [x,y]=toCanvas(e);if(onFSBtn(x,y))toggleFS();});
 cv.addEventListener('pointerdown',e=>{initAudio();const r=cv.getBoundingClientRect();onTap((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height);});
 const nameBox=document.getElementById('nameBox'),nameIn=document.getElementById('nameIn');
+const codeBox=document.getElementById('codeBox'),codeOut=document.getElementById('codeOut'),codeIn=document.getElementById('codeIn'),codeMsg=document.getElementById('codeMsg'),codeLoad=document.getElementById('codeLoad');
+let codePending=null;
+function codeClose(){codeBox.classList.remove('show');codePending=null;codeLoad.textContent='불러오기';codeIn.value='';setState('title');}
+document.getElementById('codeClose').addEventListener('click',codeClose);
+document.getElementById('codeCopy').addEventListener('click',()=>{codeOut.focus();codeOut.select();let ok=false;
+ try{ok=document.execCommand('copy');}catch(e){}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(codeOut.value).then(()=>{codeMsg.textContent='복사했어요! 메모장에 붙여넣어 보관하세요';},()=>{codeMsg.textContent=ok?'복사했어요! 메모장에 붙여넣어 보관하세요':'코드를 길게 눌러 직접 복사해 주세요';});
+ else codeMsg.textContent=ok?'복사했어요! 메모장에 붙여넣어 보관하세요':'코드를 길게 눌러 직접 복사해 주세요';SFX.equip();});
+codeLoad.addEventListener('click',()=>{
+ if(codePending){const back=JSON.stringify(save);try{applySave(codePending);persist();try{localStorage.setItem('byeolbit-save-before-load',back);}catch(e){}codeMsg.textContent=`불러왔어요! 별 ${save.stars}개, 수집품 ${save.owned.length}개`;codeOut.value=makeCode();SFX.win();}catch(e){codeMsg.textContent='불러오지 못했어요';}codePending=null;codeLoad.textContent='불러오기';codeIn.value='';return;}
+ try{const o=readCode(codeIn.value);const st=Math.max(0,Math.floor(Number(o.stars)||0)),ow=Array.isArray(o.owned)?o.owned.length:0;codePending=o;
+  codeMsg.textContent=`지금(별 ${save.stars}개, 수집품 ${save.owned.length}개)을 코드(별 ${st}개, 수집품 ${ow}개)로 바꿀까요?`;codeLoad.textContent='네, 바꿀래요';SFX.tap();}
+ catch(e){codeMsg.textContent='코드가 맞지 않아요. 처음부터 끝까지 다 붙여넣었는지 확인해 주세요';SFX.no();}});
 function nameDone(ok){if(ok){save.name=nameIn.value.trim().slice(0,8);persist();SFX.pick();}nameBox.classList.remove('show');nameIn.blur();setState('title');}
 document.getElementById('nameOk').addEventListener('click',()=>nameDone(true));
 document.getElementById('nameNo').addEventListener('click',()=>nameDone(false));
@@ -308,13 +346,14 @@ let state='title',stateT=0,selIdx=0,chosen=['byeol'],picks=[],stageIdx=0,menuCam
 let G=null,players=[],endParts=[],fwT=0;
 const P1=()=>players[0];
 function setState(s){state=s;stateT=0;document.body.classList.toggle('playing',s==='play');document.body.classList.toggle('duo',save.mode==='duo');
+ if(s==='code'){codeOut.value=makeCode();codeMsg.textContent='';codeBox.classList.add('show');}
  if(s==='name'){nameIn.value=save.name||'';nameBox.classList.add('show');setTimeout(()=>{try{nameIn.focus();}catch(_){}},50);}}
 function pickChar(i){const id=ORDER[i];selIdx=i;SFX.pick();
  if(save.mode==='duo'){if(picks[0]===id){picks=[];return;}picks.push(id);if(picks.length<2)return;chosen=picks.slice(0,2);picks=[];}
  else chosen=[id];
  if(save.unlocked>0)setState('stagesel');else beginRun(0);}
 function beginRun(i){runStars=0;startStage(i);}
-const TITLE_BTNS=[['모험 시작',W/2-140,190,280,66],['꾸미기 상점',W/2-300,282,180,52],['스티커북',W/2-90,282,180,52],['이름 정하기',W/2+120,282,180,52]];
+const TITLE_BTNS=[['모험 시작',W/2-140,190,280,66],['꾸미기 상점',W/2-390,282,180,52],['스티커북',W/2-195,282,180,52],['이름 정하기',W/2+15,282,180,52],['저장 코드',W/2+210,282,180,52]];
 function onTap(x,y){
  if(Math.hypot(x-928,y-30)<24){muted=!muted;applyMute();return;}
  if(onFSBtn(x,y))return;
@@ -322,7 +361,7 @@ function onTap(x,y){
  if(state==='pause'){if(inRect(x,y,W/2-150,230,300,64))setState('play');else if(inRect(x,y,W/2-150,316,300,64))setState('title');return;}
  if(state==='title'&&updInfo&&inRect(x,y,W/2-230,344,460,46)){SFX.equip();toast('내려받기가 끝나면 알림을 눌러 설치해요');location.href=updInfo.apk;return;}
  if(state==='title'){const b=TITLE_BTNS.findIndex(q=>inRect(x,y,q[1],q[2],q[3],q[4]));SFX.tap();
-  if(b===1){shopMsg='';setState('shop');}else if(b===2)setState('book');else if(b===3)setState('name');else{picks=[];setState('select');}return;}
+  if(b===1){shopMsg='';setState('shop');}else if(b===2)setState('book');else if(b===3)setState('name');else if(b===4)setState('code');else{picks=[];setState('select');}return;}
  if(state==='select'){
   if(inRect(x,y,16,14,130,50)){setState('title');return;}
   for(let i=0;i<3;i++){const cx=90+i*270;for(let j=0;j<3;j++){if(Math.hypot(x-(cx+80+j*40),y-430)<19){save.outfit[ORDER[i]]=j;persist();SFX.pop();selIdx=i;return;}}}
@@ -1084,7 +1123,7 @@ function drawTitle(){drawForest(menuCam);
  ORDER.forEach((k,i)=>drawPerson(lookOf(k),{facing:1,animT:T+i*.4,dance:true},330+i*150,515,1.25));
  ORDER.forEach((k,i)=>{const pk=(save.equip[k]||{}).pet;if(PETS[pk])drawPet({kind:pk,animT:T,dir:1,z:PETS[pk].fly?40:0},330+i*150+55,518);});
  txt('별빛소녀',W/2,70,68,'#FFE066');txt('도깨비 대소동',W/2,132,36,'#fff');
- TITLE_BTNS.forEach((b,i)=>button(b[1],b[2],b[3],b[4],b[0],i===0?'#ff6b9a':['#7c5cff','#20b2aa','#e64980'][i-1],i===0?30:20));
+ TITLE_BTNS.forEach((b,i)=>button(b[1],b[2],b[3],b[4],b[0],i===0?'#ff6b9a':['#7c5cff','#20b2aa','#e64980','#f59f00'][i-1],i===0?30:20));
  if(save.name)txt(`${save.name}, 반가워!`,20,22,18,'#fff','left');
  if(updInfo){const k=.5+.5*Math.sin(T*4);button(W/2-230,344,460,46,`새 버전 ${updInfo.name} 나왔어요! 눌러서 업데이트`,`rgba(32,201,151,${.8+.2*k})`,18);}
  starPill(20,470,save.stars);}
@@ -1195,12 +1234,12 @@ function update(dt){T+=dt;{const ws=wantSong();if(ws!==curSong){curSong=ws;mStep
  for(let i=0;i<2;i++){const r=!!(state==='play'&&players[i]&&players[i].sp>=100);if(r!==spReady[i]){spReady[i]=r;bSs[i].classList.toggle('ready',r);}}
 }
 function draw(){c.setTransform(SC,0,0,SC,0,0);
- if(state==='title'||state==='name')drawTitle();else if(state==='select')drawSelect();else if(state==='stagesel')drawStageSel();else if(state==='shop')drawShop();else if(state==='book')drawBook();else if(state==='ending')drawEnding(lastDt);
+ if(state==='title'||state==='name'||state==='code')drawTitle();else if(state==='select')drawSelect();else if(state==='stagesel')drawStageSel();else if(state==='shop')drawShop();else if(state==='book')drawBook();else if(state==='ending')drawEnding(lastDt);
  else{drawWorld();drawHUD();drawOverlay();}
  drawMute();}
 function loop(ts){requestAnimationFrame(loop);const now=ts/1000;const dt=Math.min(.033,Math.max(0,now-(last||now)));last=now;update(dt);draw();}
 requestAnimationFrame(loop);
-window.__game={ITEMS,SHOP_TABS,TAB_W,PETS,SONGS,get state(){return state},get G(){return G},get players(){return players},get save(){return save},update,draw,pickChar,beginRun,startStage,inp,setState,checkHelp,damagePlayer,onTap,get chosen(){return chosen},set chosen(v){chosen=v},pressOk(){pressedOk=true;}};
+window.__game={makeCode,readCode,applySave,persist,ITEMS,SHOP_TABS,TAB_W,PETS,SONGS,get state(){return state},get G(){return G},get players(){return players},get save(){return save},update,draw,pickChar,beginRun,startStage,inp,setState,checkHelp,damagePlayer,onTap,get chosen(){return chosen},set chosen(v){chosen=v},pressOk(){pressedOk=true;}};
 }
 </script>
 </body>
