@@ -320,7 +320,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 const toCanvas=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];};
 const IN_APP=/; wv\)/.test(navigator.userAgent)||/byeolbit-app/.test(navigator.userAgent);
 const onFSBtn=(x,y)=>!IN_APP&&Math.hypot(x-876,y-30)<24;
-const APP_VER=0;const GAME_VER='3.1'; // 앱을 만들 때 실제 버전 번호로 바뀜 (웹에서는 0)
+const APP_VER=0;const GAME_VER='3.3'; // 앱을 만들 때 실제 버전 번호로 바뀜 (웹에서는 0)
 const UPDATE_BASE='https://speedybear81.github.io/byeolbit-game/';
 let updInfo=null;
 function checkUpdate(){if(!IN_APP||!APP_VER)return;try{fetch(UPDATE_BASE+'version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
@@ -1494,6 +1494,7 @@ function drawStageSel(){bgGrad();
   txt(S.name,x+85,y+184,18,open?'#4a2c7a':'#fff',null,true);txt(S.title,x+85,y+214,22,open?S.col:'#eee');
   if(open)for(let k=0;k<3;k++){const on=k<(save.best[i]||0);c.fillStyle=on?'#FFD43B':'#e5dbff';star(x+55+k*30,y+246,12);c.fill();c.strokeStyle=on?'#f59f00':'#c5b3ee';c.lineWidth=2;c.stroke();}
   if(!open){c.fillStyle='#fff';rr(x+65,y+70,40,34,6);c.fill();c.strokeStyle='#fff';c.lineWidth=6;c.beginPath();c.arc(x+85,y+70,13,Math.PI,0);c.stroke();c.fillStyle='#777';circ(x+85,y+86,5);c.fill();}});
+ {const i=save.unlocked;if(i<STAGES.length&&!(save.best[i]>0)){const x=25+i*185+85,y=150-Math.abs(Math.sin(T*4))*8;c.fillStyle='#ff6b9a';rr(x-38,y-30,76,30,15);c.fill();txt('여기!',x,y-15,16,'#fff',null,true);c.beginPath();c.moveTo(x-8,y);c.lineTo(x+8,y);c.lineTo(x,y+10);c.closePath();c.fill();}}
  txt('앞 스테이지를 깨면 다음 스테이지가 열려요',W/2,470,18,'#fff');}
 function drawShop(){bgGrad();
  button(16,14,130,50,'← 뒤로','rgba(255,255,255,.25)',20);txt('꾸미기 상점',W/2-40,38,32,'#fff');starPill(690,16,save.stars);
@@ -1506,7 +1507,8 @@ function drawShop(){bgGrad();
   c.fillStyle='#ff6b9a';rr(105,104,140,34,17);c.fill();txt('미리보기',175,122,18,'#fff',null,true);}
  txt(L.name,175,428,30,L.hair2);txt(shopMsgT>0?shopMsg:'눌러서 입어 보고, 사고, 데려가요',175,466,16,shopMsgT>0?'#e64980':'#7a5ca8',null,true);
  txt('한 번 더 누르면 벗어요',175,490,13,'#9c88c9',null,true);
- SHOP_TABS.forEach((tb,i)=>{const x=350+i*(TAB_W+4),on=tb[0]===shopTab;c.fillStyle=on?'#ff6b9a':'rgba(255,255,255,.28)';rr(x,70,TAB_W,42,14);c.fill();txt(tb[1],x+TAB_W/2,91,13,'#fff',null,!on);});
+ SHOP_TABS.forEach((tb,i)=>{const x=350+i*(TAB_W+4),on=tb[0]===shopTab;c.fillStyle=on?'#ff6b9a':'rgba(255,255,255,.28)';rr(x,70,TAB_W,42,14);c.fill();txt(tb[1],x+TAB_W/2,91,13,'#fff',null,!on);
+  if(ITEMS.some(it=>it.slot===tb[0]&&!owned(it.id)&&it.price<=save.stars)){const k=1+Math.sin(T*5+i)*.15;c.fillStyle='#FFD43B';star(x+TAB_W-6,73,7*k);c.fill();c.strokeStyle='#f08c00';c.lineWidth=1.5;c.stroke();}});
  const list=ITEMS.filter(it=>it.slot===shopTab);list.forEach((it,i)=>{const [bx,by,cw]=cellPos(i,list.length);const mx=bx+cw/2;const own=owned(it.id),on=own&&isOn(it,cid);
   c.fillStyle=on?'#fff0f6':'rgba(255,255,255,.93)';rr(bx,by,cw,118,18);c.fill();if(on){c.strokeStyle='#ff6b9a';c.lineWidth=5;rr(bx,by,cw,118,18);c.stroke();}
   c.save();rr(bx,by,cw,118,18);c.clip();drawItemIcon(it,mx,by+44);c.restore();
@@ -1551,7 +1553,7 @@ function drawBook(){bgGrad();
  STICKERS.forEach((s,i)=>{const x=60+(i%5)*172,y=92+Math.floor(i/5)*146;const got=save.seen[s[0]];
   c.fillStyle=got?'rgba(255,255,255,.95)':'rgba(255,255,255,.3)';rr(x,y,160,136,20);c.fill();
   if(got){c.save();rr(x,y,160,136,20);c.clip();drawSticker(s[0],x+80,y+86);c.restore();txt(s[1],x+80,y+104,16,'#4a2c7a',null,true);txt(s[2],x+80,y+124,12,'#7a5ca8',null,true);}
-  else{txt('?',x+80,y+58,48,'#fff');txt('아직 못 만났어요',x+80,y+112,13,'#fff',null,true);}});
+  else{txt('?',x+80,y+52,44,'#fff');txt('아직 못 만났어요',x+80,y+100,13,'#fff',null,true);txt('힌트: '+s[2],x+80,y+120,12,'#FFE066');}});
  if(n===STICKERS.length)txt('스티커를 다 모았어요! 최고!',W/2,528,16,'#FFE066');}
 function drawStamp(x,y,k){c.save();c.translate(x,y);c.rotate(-.25);c.scale(k,k);c.strokeStyle='#e03131';c.lineWidth=7;circ(0,0,74);c.stroke();c.lineWidth=3;circ(0,0,62);c.stroke();
  c.fillStyle='#e03131';star(0,-32,12);c.fill();c.font=`900 22px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('참',0,-6);c.fillText('잘했어요',0,22);c.restore();}
