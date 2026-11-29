@@ -1,0 +1,35 @@
+Generated with the built-in ImageGen tool. Reference image: c-arcade-headliners.png. Each prompt used the shared brief followed by one character direction.
+
+Shared brief
+
+Create a NEW 2D game sprite pose sheet derived from the supplied C-design lineup image, on a genuinely transparent RGBA background. The supplied lineup is character design and art style reference. This sheet shows ONLY the specified character repeated exactly six times. Human-drawn-looking bold arcade animation: preserve her exact face, hair silhouette, proportions, costume construction, palette, boots, gloves, and prop design from the reference. Flat readable cel blocks, strong consistent outline and only a few deliberate highlights. Orthographic side-scrolling game view, consistent slightly three-quarter right-facing orientation. Wide landscape regular 3 columns x 2 rows matrix, exactly one full-body copy per cell, clear blank gutters and margins (10-15% within each cell), centered in each tile with big visible gaps. The silhouette, hair, boots and whole weapon must stay inside its own cell, especially in attack. Same character scale everywhere. Top row strictly: (1) neutral ready/idle with soft bent knees and weapon ready, (2) running with left leg forward and right leg back, (3) running with right leg forward and left leg back. Bottom row strictly: (4) airborne jump, feet tucked separately and raised off ground, (5) grounded right-facing attack follow-through with weapon visible in front, (6) playful hit reaction, leaning a little backward, still holding weapon, surprised expression and steady feet. Keep floor contact around the same Y-position in each row wherever grounded, crouch rather than shrinking to fit, no two poses touching. No captions, text, dividers, framing, matte, checkerboard markings, ground shadows, speed lines, trails, extra effects, or visible background. Image should be crisp enough to judge at game size.
+
+Byeol
+
+Use only BYEOL, the LEFT character in the reference: chestnut swept bob and gold star hairclip, navy varsity jacket with cream star sleeve and gold trim, navy striped cargo trousers, navy and ochre high-tops, one compact round navy-and-gold star wand. Attack pose: a determined compact forward star-wand thrust with straightened wielding arm, palm firmly gripping short shaft; no emitted projectile.
+
+Sol
+
+Use only SOL, the CENTER character in the reference: deep teal looping ponytail and ribbon hair tie, deep teal and white panelled tracksuit, mint waist sash, mint-accent high-tops, one short baton with its mint fabric ribbon. Distinguish waist sash from the ribbon attached to baton tip. In run poses, cloth trails backward naturally. Attack pose: a compact broad baton sweep toward the right; its physical fabric ribbon loops forward in one clearly attached compact curve and remains inside the cell. Give each pose a clean silhouette.
+
+Bom
+
+Use only BOM, the RIGHT character in the reference: wine-plum curls and pink bow, pink quilted sleeves and wine overalls with heart buckle and heavy pockets, pink/cream high-tops, one pink and cream oversized stuffed patchwork toy mallet with a large heart on its head. Attack pose: a compact two-handed diagonal downward mallet swing with a wide stance; whole mallet head visible well inside the cell. Never substitute a different prop.
+
+Additional game poses
+
+Generated with the built-in ImageGen tool using each `*-poses.png` sheet as the corresponding reference. Each prompt used the shared brief below and one character direction.
+
+Extend the supplied reference RGBA 2D arcade game sprite sheet of ONE original heroine. Return a NEW square transparent RGBA atlas with exactly four separate full-body key poses of THIS SAME heroine. Identity, face, art linework, outfit seams, palette, size, scale and weapon must match supplied reference; all facing game-right at same side-view 3/4 angle. Strict regular 2 columns x 2 rows with one figure per square, broad 10 percent safe margins, all hair, both feet and entire item in hand fully inside the square. No drawn grid, text, floor, shadow, effects, or matte. Top left: rightward RUN PASSING pose between the two wide running silhouettes in the reference: left foot under hip touching the ground, right knee forward bent, shorter silhouette in width, arms compact, athletic slight lean. Top right: alternate RUN PASSING, right foot under hip touching the ground, left knee bends up and swings forward, same scale and short width. Make two different passing poses, visually narrower than reference's two broad strides. Bottom left: ANTICIPATION for this heroine's specific weapon attack, winding back toward screen-left while still looking right, feet grounded. Bottom right: RECOVERY after the reference attack, bringing weapon back to the ready position, weight centered and both feet grounded. Keep pose silhouette and model natural and recognizable. Directly visible consistent clean dark contoured outline and strong solid arcade cel colors. Exact uniform neutral transparent negative space, no additional objects.
+
+Byeol
+
+Chestnut bob, navy varsity clothes, ochre boots, same circular short star wand. Anticipation pulls wand close to chest before rightward thrust; recovery returns wand upright with a smaller forward lean.
+
+Sol
+
+Teal long loop ponytail and mint tie, panel tracksuit, mint sash, baton with one short attached mint fabric ribbon. Keep real fabric ribbon compact without stray loops. Anticipation draws baton to back shoulder before rightward sweep, recovery turns baton partly down with the ribbon curling close.
+
+Bom
+
+Plum curls, coral puffer sleeves, wine overalls, pink boots and padded patchwork heart mallet. Anticipation lifts mallet on diagonal behind shoulders before a downward strike, recovery lifts the hammer from a low position, still gripping its handle with both hands; no cropping of head of toy hammer.
