@@ -304,7 +304,7 @@ addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.targe
 addEventListener('keyup',e=>{const code=e.code;for(const pi of [0,1]){const I=inp[pi];if(DIRS[code]&&(keyPlayer(code)===pi||save.mode!=='duo'))I[DIRS[code]]=0;if(ATK.includes(code))I.atkHeld=false;}});
 addEventListener('blur',()=>{for(const I of inp){I.l=I.r=I.u=I.d=0;I.atkHeld=false;}if(state==='play')setState('pause');});
 function bindJoy(joyEl,knobEl,I){let id=null;
- const mv=e=>{const r=joyEl.getBoundingClientRect();const R=r.width/2;let dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R);const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d;}knobEl.style.transform=`translate(${dx}px,${dy}px)`;let nx=dx/(R*.7),ny=dy/(R*.7);if(Math.hypot(nx,ny)<.2){nx=0;ny=0;}I.jx=clamp(nx,-1,1);I.jy=clamp(ny,-1,1);};
+ const mv=e=>{const r=joyEl.getBoundingClientRect();const R=r.width/2;if(!(R>4))return;let dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R);const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d;}knobEl.style.transform=`translate(${dx}px,${dy}px)`;let nx=dx/(R*.7),ny=dy/(R*.7);if(Math.hypot(nx,ny)<.2){nx=0;ny=0;}I.jx=clamp(nx,-1,1);I.jy=clamp(ny,-1,1);};
  joyEl.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();id=e.pointerId;try{joyEl.setPointerCapture(e.pointerId);}catch(_){}mv(e);});
  joyEl.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e);});
  const end=e=>{if(e.pointerId===id){id=null;I.jx=I.jy=0;knobEl.style.transform='';}};
@@ -428,6 +428,12 @@ function hitEnemy(e,dmg,kb,src){
  if(src&&src.isPlayer){src.sp=Math.min(100,src.sp+8*(MUSOU()?2:1));comboHit(src);}
  if(e.hp<=0){e.hp=0;e.dead=true;e.deadT=.7;e.z=0;burst(e.x,e.y-40,null,14);addStars(e,e.boss?10:1);SFX.coin();save.kills++;checkBadges();if(e.boss)bossDown();}
 }
+function healNaN(){const ok=v=>Number.isFinite(v);let fixed=false;
+ if(!ok(G.camX)){G.camX=G.lock&&ok(G.lockCam)?G.lockCam:0;fixed=true;}
+ players.forEach((p,i)=>{if(!ok(p.x)||!ok(p.y)||!ok(p.z)||!ok(p.vx)||!ok(p.vy)||!ok(p.vz)){p.x=G.camX+200-i*60;p.y=i?470:410;p.z=0;p.vx=p.vy=p.vz=0;fixed=true;}if(!ok(p.hp))p.hp=p.maxHp;if(!ok(p.sp))p.sp=0;});
+ for(const e of G.enemies)if(!ok(e.x)||!ok(e.y)||!ok(e.z||0)){e.x=G.camX+W*.8;e.y=(FT+FB)/2;e.z=0;e.kbv=0;fixed=true;}
+ for(const a of [...(G.pets||[]),...(G.allies||[]),...(G.visitors||[])])if(!ok(a.x)||!ok(a.y)){a.x=G.camX+150;a.y=(FT+FB)/2;a.z=0;fixed=true;}
+ G.projs=G.projs.filter(q=>ok(q.x)&&ok(q.y));if(fixed)console.warn('healNaN');}
 function bossDown(){G.bossDead=true;G.clearT=2.4;G.hazards=[];for(const e of G.enemies)if(!e.dead){e.dead=true;e.deadT=.7;burst(e.x,e.y-40,null,10);}
  for(let i=0;i<60;i++)G.parts.push({type:'conf',x:G.camX+rand(0,W),y:rand(-40,0),vx:rand(-40,40),vy:rand(80,200),g:0,life:3,max:3,col:pick(['#ff6b6b','#ffd43b','#69db7c','#4dabf7','#b197fc','#f783ac']),size:rand(6,10),rot:rand(0,6)});
  banner('이겼다! 최고야!','#FFE066');G.projs=G.projs.filter(p=>p.own!=='e');}
@@ -476,7 +482,7 @@ function spawnVisitor(){const kind=pick(['tiger','magpie','rabbit']);const left=
 
 /* ---------- 업데이트 ---------- */
 function updatePlay(dt){
- G.time+=dt;if(G.comboT>0){G.comboT-=dt;if(G.comboT<=0)G.combo=0;}if(G.comboPop>0)G.comboPop-=dt;updatePlayers(dt);updateWaves(dt);updateEnemies(dt);updateHazards(dt);updateAllies(dt);updateBoys(dt);updatePet(dt);updateVisitors(dt);updateFoods(dt);updateProjs(dt);updateFx(dt);updateCam(dt);
+ for(const I of inp){if(!Number.isFinite(I.jx))I.jx=0;if(!Number.isFinite(I.jy))I.jy=0;}G.time+=dt;healNaN();if(G.comboT>0){G.comboT-=dt;if(G.comboT<=0)G.combo=0;}if(G.comboPop>0)G.comboPop-=dt;updatePlayers(dt);updateWaves(dt);updateEnemies(dt);updateHazards(dt);updateAllies(dt);updateBoys(dt);updatePet(dt);updateVisitors(dt);updateFoods(dt);updateProjs(dt);updateFx(dt);updateCam(dt);
  for(const q of G.spq){q.t-=dt;if(q.t<=0){G.shake=q.src.look.id==='bom'?14:6;for(const e of G.enemies)if(!e.dead&&onScreen(e))hitEnemy(e,30,(e.x>q.src.x?1:-1)*250,null);}}G.spq=G.spq.filter(q=>q.t>0);
  if(G.banner){G.banner.t-=dt;if(G.banner.t<=0)G.banner=null;}
  G.shake=Math.max(0,G.shake-dt*20);G.flash=Math.max(0,G.flash-dt);if(G.goT>0)G.goT-=dt;if(G.stickerT>0)G.stickerT-=dt;
