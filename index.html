@@ -80,10 +80,10 @@ canvas{display:block;border-radius:10px}
 <script>
 {
 'use strict';
-const cv=document.getElementById('cv');const c=cv.getContext('2d');
+const cv=document.getElementById('cv');let c=cv.getContext('2d');
 const W=960,H=540,FT=330,FB=515;
-let SC=1;
-function fit(){const dpr=Math.min(window.devicePixelRatio||1,2);const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=Math.floor(W*s)+'px';cv.style.height=Math.floor(H*s)+'px';cv.width=Math.floor(W*s*dpr);cv.height=Math.floor(H*s*dpr);SC=s*dpr;}
+let SC=1;let LOWQ=false;try{LOWQ=localStorage.getItem('byeolbit-q')==='low';}catch(e){}
+function fit(){const dpr=Math.min(window.devicePixelRatio||1,LOWQ?1:2);const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=Math.floor(W*s)+'px';cv.style.height=Math.floor(H*s)+'px';cv.width=Math.floor(W*s*dpr);cv.height=Math.floor(H*s*dpr);SC=s*dpr;}
 addEventListener('resize',fit);fit();
 let tapFx={x:-99,y:-99,t:-9},toastMsg='',toastT=0,giftOpen=null,bookTab='sticker',badgeQ=[],badgePop=null;function toast(m){toastMsg=m;toastT=2.5;}
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -319,7 +319,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 const toCanvas=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];};
 const IN_APP=/; wv\)/.test(navigator.userAgent)||/byeolbit-app/.test(navigator.userAgent);
 const onFSBtn=(x,y)=>!IN_APP&&Math.hypot(x-876,y-30)<24;
-const APP_VER=0; // 앱을 만들 때 실제 버전 번호로 바뀜 (웹에서는 0)
+const APP_VER=0;const GAME_VER='2.8'; // 앱을 만들 때 실제 버전 번호로 바뀜 (웹에서는 0)
 const UPDATE_BASE='https://speedybear81.github.io/byeolbit-game/';
 let updInfo=null;
 function checkUpdate(){if(!IN_APP||!APP_VER)return;try{fetch(UPDATE_BASE+'version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
@@ -1338,9 +1338,20 @@ function drawPalace(cam,t){
 function drawBG(bg,cam,t){({forest:(cm)=>drawForest(cm,true),namsan:drawNamsan,hangang:drawHangang,snow:drawSnow,palace:drawPalace})[bg](cam,t);}
 
 /* ---------- 그리기: 화면 ---------- */
+/* ---------- 속도 개선: 배경을 미리 그려 두고 복사해서 씀 ---------- */
+function withCtx(ctx,fn){const o=c;c=ctx;try{fn();}finally{c=o;}}
+const BGC={cv:null,key:'',cam:NaN,t:-9};
+function cachedBG(key,cam,t,fn){if(!BGC.cv)BGC.cv=document.createElement('canvas');const o=BGC.cv;
+ if(o.width!==cv.width||o.height!==cv.height){o.width=cv.width;o.height=cv.height;BGC.key='';}
+ if(BGC.key!==key||!(Math.abs(cam-BGC.cam)<1)||t-BGC.t>=1/20||t<BGC.t){const x=o.getContext('2d');x.setTransform(SC,0,0,SC,0,0);x.globalAlpha=1;withCtx(x,fn);BGC.key=key;BGC.cam=cam;BGC.t=t;}
+ const m=(c.getTransform&&c.getTransform())||{e:0,f:0};c.save();c.setTransform(1,0,0,1,Math.round(m.e),Math.round(m.f));c.imageSmoothingEnabled=false;c.drawImage(o,0,0);c.restore();}
+const THUMB={};function thumb(i){const k=i+'_'+cv.width;if(THUMB[k])return THUMB[k];const o=document.createElement('canvas');o.width=o.height=Math.ceil(150*SC);const x=o.getContext('2d');x.setTransform(SC,0,0,SC,0,0);
+ withCtx(x,()=>{c.scale(150/H,150/H);c.translate(-(W-H)/2,0);drawBG(STAGES[i].bg,i*300,0);});return THUMB[k]=o;}
+// 느린 기기면 화면 해상도를 한 단계 낮춤 (한 번 정하면 기억)
+const FPSM={n:0,t:0};function fpsWatch(dt){if(state!=='play'||LOWQ||!(dt>0))return;FPSM.n++;FPSM.t+=dt;if(FPSM.t>=4){const fps=FPSM.n/FPSM.t;FPSM.n=0;FPSM.t=0;if(fps<45&&(window.devicePixelRatio||1)>1){LOWQ=true;try{localStorage.setItem('byeolbit-q','low');}catch(e){}fit();for(const k in THUMB)delete THUMB[k];}}}
 function drawWorld(){
  c.save();if(G.shake>0)c.translate(rand(-G.shake,G.shake),rand(-G.shake,G.shake));
- const cam=G.camX;drawBG(STAGES[stageIdx].bg,cam,T);
+ const cam=G.camX;cachedBG('s'+stageIdx,cam,T,()=>drawBG(STAGES[stageIdx].bg,cam,T));
  for(const h of G.hazards){const k=1-h.t/h.max;const pulse=.25+.2*Math.abs(Math.sin(T*12));
   if(h.band){c.fillStyle=`rgba(${h.col},${pulse})`;c.fillRect(0,h.y-26,W,52);c.fillStyle=`rgba(${h.col},.6)`;c.fillRect(0,h.y-26,W*k,52);c.strokeStyle=`rgba(${h.col},.9)`;c.lineWidth=3;c.strokeRect(-4,h.y-26,W+8,52);
    const d=h.dir||(h.dir===undefined?1:1);for(let x=60;x<W;x+=140)txt(h.roll?(h.dir>0?'▶':'◀'):'!',x,h.y,26,'#fff',null,true);}
@@ -1444,7 +1455,9 @@ function drawTitle(){drawForest(menuCam,true);
  if(save.name)txt(`${save.name}, 반가워!`,20,22,18,'#fff','left');
  if(updInfo){const k=.5+.5*Math.sin(T*4);button(W/2-230,344,460,46,`새 버전 ${updInfo.name} 나왔어요! 눌러서 업데이트`,`rgba(32,201,151,${.8+.2*k})`,18);}
  starPill(20,470,save.stars);
+ verTag();
  if(giftOpen&&state==='title')drawGift();}
+function verTag(){c.font=`800 13px ${FONT}`;const s='버전 '+GAME_VER,w=c.measureText(s).width+20;c.fillStyle='rgba(40,20,70,.45)';rr(W-w-10,H-32,w,24,12);c.fill();c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(s,W-10-w/2,H-20);}
 function drawSelect(){bgGrad();
  button(16,14,130,50,'← 뒤로','rgba(255,255,255,.25)',20);
  const duo=save.mode==='duo';
@@ -1463,7 +1476,7 @@ function drawStageSel(){bgGrad();
  txt('어디부터 할까?',W/2,90,40,'#fff');
  STAGES.forEach((S,i)=>{const x=25+i*185,y=150,open=i<=save.unlocked;c.fillStyle=open?'rgba(255,255,255,.93)':'rgba(255,255,255,.35)';rr(x,y,170,270,22);c.fill();
   c.save();rr(x+10,y+10,150,150,16);c.clip();c.translate(x+10,y+10);c.scale(150/H*1.0,150/H);c.translate(-(W-H)/2,0);
-  if(open)drawBG(S.bg,i*300,T);else{c.fillStyle='#777';c.fillRect(0,0,W,H);}c.restore();
+  if(open){c.translate((W-H)/2,0);c.scale(H/150,H/150);c.drawImage(thumb(i),0,0,150,150);}else{c.fillStyle='#777';c.fillRect(0,0,W,H);}c.restore();
   txt(S.name,x+85,y+184,18,open?'#4a2c7a':'#fff',null,true);txt(S.title,x+85,y+214,22,open?S.col:'#eee');
   if(open)for(let k=0;k<3;k++){const on=k<(save.best[i]||0);c.fillStyle=on?'#FFD43B':'#e5dbff';star(x+55+k*30,y+246,12);c.fill();c.strokeStyle=on?'#f59f00':'#c5b3ee';c.lineWidth=2;c.stroke();}
   if(!open){c.fillStyle='#fff';rr(x+65,y+70,40,34,6);c.fill();c.strokeStyle='#fff';c.lineWidth=6;c.beginPath();c.arc(x+85,y+70,13,Math.PI,0);c.stroke();c.fillStyle='#777';circ(x+85,y+86,5);c.fill();}});
@@ -1541,7 +1554,7 @@ function drawOverlay(){const S=STAGES[stageIdx];
   if(stateT>2&&G.gradeBonus)txt(`새 기록! 보너스 별 +${G.gradeBonus}`,W/2,398,22,'#FFE066');
   if(stateT>1&&Math.floor(T*2)%2)txt(stageIdx<STAGES.length-1?'눌러서 다음 스테이지로!':'눌러서 엔딩 보기!',W/2,436,28,'#fff');}
  else if(state==='over'){dim(.55);txt('앗, 힘들었지?',W/2,210,56,'#ffd8e8');txt('괜찮아! 다시 해보자!',W/2,280,32,'#fff');if(stateT>.8&&Math.floor(T*2)%2)txt('눌러서 다시 하기',W/2,360,26,'#FFE066');}
- else if(state==='pause'){dim(.6);txt('잠깐 쉬는 중',W/2,160,52,'#fff');button(W/2-150,230,300,64,'계속하기','#ff6b9a',28);button(W/2-150,316,300,64,'처음 화면으로','rgba(255,255,255,.25)',24);}
+ else if(state==='pause'){dim(.6);verTag();txt('잠깐 쉬는 중',W/2,160,52,'#fff');button(W/2-150,230,300,64,'계속하기','#ff6b9a',28);button(W/2-150,316,300,64,'처음 화면으로','rgba(255,255,255,.25)',24);}
 }
 function drawEnding(dt){drawPalace(T*30,T);
  fwT-=dt;if(fwT<=0){fwT=.7;const fx=rand(120,840),fy=rand(60,200),col=pick(['#ff6b6b','#ffd43b','#69db7c','#4dabf7','#b197fc','#f783ac']);for(let i=0;i<26;i++){const a=i/26*Math.PI*2;endParts.push({type:'dot',x:fx,y:fy,vx:Math.cos(a)*rand(90,140),vy:Math.sin(a)*rand(90,140),g:60,life:1.3,max:1.3,col,size:3});}}
@@ -1578,7 +1591,7 @@ function draw(){c.setTransform(SC,0,0,SC,0,0);
  if(state==='title'||state==='name'||state==='code')drawTitle();else if(state==='select')drawSelect();else if(state==='stagesel')drawStageSel();else if(state==='shop')drawShop();else if(state==='book')drawBook();else if(state==='ending')drawEnding(lastDt);
  else{drawWorld();drawHUD();drawOverlay();}
  drawMute();drawBadgePop();}
-function loop(ts){requestAnimationFrame(loop);const now=ts/1000;const dt=Math.min(.033,Math.max(0,now-(last||now)));last=now;update(dt);draw();}
+function loop(ts){requestAnimationFrame(loop);const now=ts/1000;const dt=Math.min(.033,Math.max(0,now-(last||now)));last=now;fpsWatch(now-(FPSM.lt||now));FPSM.lt=now;update(dt);draw();}
 /* ---------- 자동 외곽선(잉크): 옛 그림에도 SVG 시안5처럼 진한 테두리를 입힘 ---------- */
 let INK=0,INK_W=0;const INKW=1.35;const _F0=c.fill;
 c.fill=function(a,b){_F0.apply(c,arguments);if(INK>0)inkLine(a);};
