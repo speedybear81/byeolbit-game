@@ -324,7 +324,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 const toCanvas=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];};
 const IN_APP=/; wv\)/.test(navigator.userAgent)||/byeolbit-app/.test(navigator.userAgent);
 const onFSBtn=(x,y)=>!IN_APP&&Math.hypot(x-876,y-30)<24;
-const APP_VER=0;const GAME_VER='3.4'; // 앱을 만들 때 실제 버전 번호로 바뀜 (웹에서는 0)
+const APP_VER=0;const GAME_VER='3.5'; // 앱을 만들 때 실제 버전 번호로 바뀜 (웹에서는 0)
 const UPDATE_BASE='https://speedybear81.github.io/byeolbit-game/';
 let updInfo=null;
 function checkUpdate(){if(!IN_APP||!APP_VER)return;try{fetch(UPDATE_BASE+'version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
@@ -1355,10 +1355,10 @@ function palm(x,y,s,t){c.strokeStyle='#a0703c';c.lineWidth=9*s;c.lineCap='round'
  c.fillStyle='#8a5a2b';circ(tx-4,ty+6,6*s);c.fill();circ(tx+6,ty+8,6*s);c.fill();}
 function drawBeach(cam,t){
  const g=c.createLinearGradient(0,0,0,FT-100);g.addColorStop(0,'#4dabf7');g.addColorStop(1,'#d0ebff');c.fillStyle=g;c.fillRect(0,0,W,FT);
- c.fillStyle='rgba(255,236,153,.45)';circ(170,78,62);c.fill();c.fillStyle='#ffe066';circ(170,78,40);c.fill();
+ c.fillStyle='rgba(255,236,153,.45)';circ(560,70,56);c.fill();c.fillStyle='#ffe066';circ(560,70,36);c.fill();
  c.fillStyle='#fff';for(let i=0;i<4;i++){const x=((i*330-cam*.06)%(W+320)+W+320)%(W+320)-160,y=56+(i%2)*40;ell(x,y,56,16);c.fill();ell(x+30,y-10,34,16);c.fill();}
  const sy=FT-112;const sg=c.createLinearGradient(0,sy,0,FT);sg.addColorStop(0,'#1c7ed6');sg.addColorStop(1,'#3bc9db');c.fillStyle=sg;c.fillRect(0,sy,W,FT-sy);
- c.fillStyle='#63e6be';const io=((900-cam*.12)%1500+1500)%1500-250;ell(io,sy+2,150,24);c.fill();c.fillStyle='#2f9e44';ell(io-30,sy-10,10,22);c.fill();
+ c.fillStyle='#63e6be';const io=((900-cam*.12)%1500+1500)%1500-250;ell(io,sy+2,150,24);c.fill();c.fillStyle='#ffe8a3';ell(io,sy-2,110,10);c.fill();palm(io-40,sy-2,.38,t);palm(io+30,sy-2,.3,t+1);
  c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;for(let i=0;i<14;i++){const x=((i*97-cam*.2+Math.sin(t+i)*10)%W+W)%W,y=sy+14+(i*23)%80;line(x,y,x+26,y);}
  const so=(cam*.35)%420;for(let i=-1;i<4;i++){const x=i*420-so;const by=sy+34;c.fillStyle='#fff';c.beginPath();c.moveTo(x+204,by-4);c.lineTo(x+236,by-4);c.lineTo(x+220,by-44);c.closePath();c.fill();c.fillStyle='#ff6b6b';c.fillRect(x+219,by-44,2,40);c.fillStyle='#495057';c.beginPath();c.moveTo(x+196,by-4);c.lineTo(x+244,by-4);c.lineTo(x+238,by+4);c.lineTo(x+202,by+4);c.closePath();c.fill();}
  c.fillStyle='#ffe8a3';c.fillRect(0,FT-14,W,H-FT+14);c.fillStyle='#f6d58a';c.fillRect(0,FT-14,W,18);
