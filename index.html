@@ -414,7 +414,13 @@ document.getElementById('touchPause').addEventListener('click',()=>{if(state==='
 const toCanvas=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];};
 const IN_APP=/; wv\)/.test(navigator.userAgent)||/byeolbit-app/.test(navigator.userAgent);
 const onFSBtn=(x,y)=>!IN_APP&&Math.hypot(x-876,y-30)<24;
-const GAME_VER='3.8';
+const APP_VER=0;const GAME_VER='3.9'; // 앱을 만들 때 실제 버전 번호로 바뀜 (웹에서는 0)
+const UPDATE_BASE='https://speedybear81.github.io/byeolbit-game/';
+let updInfo=null;
+function checkUpdate(){if(!IN_APP||!APP_VER)return;try{fetch(UPDATE_BASE+'version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+ if(!j||!(Number(j.versionCode)>APP_VER)||typeof j.apk!=='string')return;const u=new URL(j.apk,UPDATE_BASE);if(u.origin!==new URL(UPDATE_BASE).origin||u.protocol!=='https:')return;
+ updInfo={code:Number(j.versionCode),name:String(j.versionName||'').slice(0,12),apk:u.href};}).catch(()=>{});}catch(e){}}
+setTimeout(checkUpdate,1500);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play')setState('pause');if(AC&&AC.state==='running')AC.suspend();}else if(AC&&!muted)AC.resume();});
 cv.addEventListener('click',e=>{const [x,y]=toCanvas(e);if(onFSBtn(x,y))toggleFS();});
 cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;initAudio();const [x,y]=toCanvas(e);tapFx={x,y,t:T};onTap(x,y);});
@@ -458,6 +464,7 @@ function onTap(x,y){
  if(state==='pause'){if(verTap(x,y))return;if(inRect(x,y,W/2-150,230,300,64))setState('play');else if(inRect(x,y,W/2-150,316,300,64))setState('title');else if(inRect(x,y,W/2-150,402,300,56)){setQ(LITE?'full':'lite');SFX.tap();toast(LITE?'가볍게 모드를 켰어요':'가볍게 모드를 껐어요');}return;}
  if(state==='title'&&giftOpen){giftTap();return;}
  if(state==='title'&&verTap(x,y))return;
+ if(state==='title'&&updInfo&&inRect(x,y,W/2-230,344,460,46)){SFX.equip();toast('내려받기가 끝나면 알림을 눌러 설치해요');location.href=updInfo.apk;return;}
  if(state==='title'){const b=TITLE_BTNS.findIndex(q=>inRect(x,y,q[1],q[2],q[3],q[4]));SFX.tap();
   if(b===1){shopMsg='';setState('shop');}else if(b===2)setState('book');else if(b===3)setState('name');else if(b===4)setState('code');else{picks=[];setState('select');}return;}
  if(state==='select'){
@@ -1807,6 +1814,7 @@ function drawTitle(){cachedBG('title',menuCam,T,()=>drawBG('forest',menuCam,T));
  for(const [x,y,r] of [[300,48,11],[660,40,9],[640,110,7],[318,118,6]]){const k=.6+.4*Math.sin(T*5+x);c.fillStyle='#fff';star(x,y,r*k);c.fill();c.fillStyle='#ffe066';star(x,y,r*k*.5);c.fill();}
  TITLE_BTNS.forEach((b,i)=>button(b[1],b[2],b[3],b[4],b[0],i===0?'#ff6b9a':['#7c5cff','#20b2aa','#e64980','#f59f00'][i-1],i===0?30:20));
  if(save.name)txt(`${save.name}, 반가워!`,20,22,18,'#fff','left');
+ if(updInfo){const k=.5+.5*Math.sin(T*4);button(W/2-230,344,460,46,`새 버전 ${updInfo.name} 나왔어요! 눌러서 업데이트`,`rgba(32,201,151,${.8+.2*k})`,18);}
  starPill(20,470,save.stars);
  verTag();
  if(giftOpen&&state==='title')drawGift();}
