@@ -170,7 +170,7 @@ function HF(L,k){if(L.aurora){const g=c.createLinearGradient(-26,-106,26,-28);fo
  if(!L.rainbow)return k===2?L.hair2:L.hair;const g=c.createLinearGradient(-24,-104,24,-30);RAINBOW.forEach((col,i)=>g.addColorStop(i/5,col));return g;}
 const ORDER=['byeol','sol','bom'];
 const BOYS=[['#3b2a20','#EF4444','해온'],['#111827','#F59E0B','도윤'],['#6b4f2a','#22C55E','시우'],['#1f2937','#3B82F6','하람'],['#4a3728','#A855F7','이준']].map(b=>({hair:b[0],hair2:b[0],outfit:b[1],outfit2:'#fff',boot:'#222',legs:'#2d2d44',style:'spiky',weapon:'mic',boy:true,name:b[2]}));
-const SHOP_TABS=[['hair','머리 모양'],['hcol','머리 색'],['head','머리 장식'],['dress','드레스'],['back','날개'],['face','얼굴'],['wand','마술봉'],['fx','공격 효과'],['pet','동물 친구']];
+const SHOP_TABS=[['hair','머리 모양'],['hcol','머리 색'],['head','머리 장식'],['dress','드레스'],['shoes','구두'],['back','날개'],['face','얼굴'],['wand','마술봉'],['fx','공격 효과'],['pet','동물 친구']];
 const ITEMS=[
  {id:'h_long',slot:'hair',style:'long',name:'긴 생머리',price:20},{id:'h_wave',slot:'hair',style:'wave',name:'웨이브 머리',price:30},{id:'h_braid',slot:'hair',style:'braid',name:'양갈래 땋은 머리',price:25},
  {id:'h_hipony',slot:'hair',style:'hipony',name:'높은 포니테일',price:20},{id:'h_bun',slot:'hair',style:'bun',name:'동그란 똥머리',price:20},{id:'h_odango',slot:'hair',style:'odango',name:'양쪽 똥머리',price:25},
@@ -188,6 +188,8 @@ const ITEMS=[
  {id:'rainbowW',slot:'back',name:'무지개 날개',price:60},{id:'heartW',slot:'back',name:'하트 날개',price:40},{id:'jewel',slot:'back',name:'보석 날개',price:55},
  {id:'unicornW',slot:'back',name:'유니콘 날개',price:60},{id:'auroraW',slot:'back',name:'오로라 날개',price:70},{id:'eagle',slot:'back',name:'독수리 날개',price:50},
  {id:'devil',slot:'back',name:'꼬마 악마 날개',price:45},{id:'cape',slot:'back',name:'별 망토',price:35},
+ {id:'s_ribbon',slot:'shoes',name:'리본 구두',price:15},{id:'s_rain',slot:'shoes',name:'노랑 장화',price:15},{id:'s_sneaker',slot:'shoes',name:'반짝 운동화',price:20},{id:'s_ballet',slot:'shoes',name:'발레 슈즈',price:20},{id:'s_heart',slot:'shoes',name:'하트 샌들',price:20},
+ {id:'s_boots',slot:'shoes',name:'털 부츠',price:25},{id:'s_ruby',slot:'shoes',name:'루비 구두',price:30},{id:'s_star',slot:'shoes',name:'별빛 구두',price:30},{id:'s_rainbow',slot:'shoes',name:'무지개 구두',price:35},{id:'s_glass',slot:'shoes',name:'유리 구두',price:40},
  {id:'glasses',slot:'face',name:'하트 안경',price:15},{id:'starglass',slot:'face',name:'별 안경',price:15},{id:'cheek',slot:'face',name:'볼 하트 스티커',price:10},{id:'sparkle',slot:'face',name:'눈가 반짝이',price:10},
  {id:'w_heart',slot:'wand',name:'하트 요술봉',price:25},{id:'w_moon',slot:'wand',name:'달님 요술봉',price:30},{id:'w_rainbow',slot:'wand',name:'무지개 요술봉',price:35},
  {id:'w_crystal',slot:'wand',name:'보석 지팡이',price:40},{id:'w_flower',slot:'wand',name:'꽃 요술봉',price:25},{id:'w_snow',slot:'wand',name:'눈꽃 지팡이',price:30},
@@ -324,7 +326,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 const toCanvas=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];};
 const IN_APP=/; wv\)/.test(navigator.userAgent)||/byeolbit-app/.test(navigator.userAgent);
 const onFSBtn=(x,y)=>!IN_APP&&Math.hypot(x-876,y-30)<24;
-const APP_VER=0;const GAME_VER='3.5'; // 앱을 만들 때 실제 버전 번호로 바뀜 (웹에서는 0)
+const APP_VER=0;const GAME_VER='3.6'; // 앱을 만들 때 실제 버전 번호로 바뀜 (웹에서는 0)
 const UPDATE_BASE='https://speedybear81.github.io/byeolbit-game/';
 let updInfo=null;
 function checkUpdate(){if(!IN_APP||!APP_VER)return;try{fetch(UPDATE_BASE+'version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
@@ -690,7 +692,7 @@ function updateCam(dt){const al=alive().length?alive():players;const cx=al.reduc
 /* ---------- 상점 ---------- */
 function owned(id){return save.owned.includes(id);}
 let shopTab='hair';
-const TAB_W=(590-8*4)/9;
+const TAB_W=(590-4*9)/10;
 const PV={x:380,y:128,w:540,h:372};
 function shopBuy(){setTimeout(checkBadges,0);const P=shopPrev;if(!P)return;const it=P.it;shopPrev=null;
  if(save.stars>=it.price&&!owned(it.id)){save.stars-=it.price;save.owned.push(it.id);equipItem(it,P.cid,true);shopMsg=`${it.name} 샀어요!`;SFX.buy();shopMsgT=2;persist();}}
@@ -782,6 +784,7 @@ function drawItemIcon(it,cx,cy){c.save();c.translate(cx,cy);const L=lookOf(ORDER
  if(it.slot==='pet')drawPet({kind:it.id,animT:T,dir:1,z:it.id==='magpie'?18:0,moving:false},0,32);
  else if(it.slot==='hair'||it.slot==='hcol'){const L2=Object.assign({},L,{acc:{}});if(it.slot==='hair')L2.style=it.style;else if(it.col==='aurora'){L2.aurora=true;L2.rainbow=false;}else if(it.col==='rainbow'){L2.rainbow=true;L2.aurora=false;}else{L2.rainbow=false;L2.aurora=false;L2.hair=it.col[0];L2.hair2=it.col[1];}c.scale(.74,.74);c.translate(0,70);drawBackHair(L2,T);drawHead(L2,T);}
  else if(it.slot==='dress'){const L2=Object.assign({},L,{acc:{dress:it.id}});drawPerson(L2,{facing:1,animT:T},0,36,.64);}
+ else if(it.slot==='shoes'){c.scale(3.4,3.4);c.translate(0,2);c.fillStyle=SKIN;rr(-8.5,-14,6,10,3);c.fill();rr(1.5,-14,6,10,3);c.fill();shoeFoot(it.id,-10.5,-6);shoeFoot(it.id,1,-6);}
  else if(it.slot==='back'){c.translate(0,46);c.scale(.82,.82);drawAcc('back',it.id,T);}
  else if(it.slot==='wand'){c.translate(-34,26);c.rotate(-.7);c.scale(1.6,1.6);drawWand(it.id,T);}
  else if(it.slot==='fx'){const fx=FXD[it.id];if(fx.arc==='rainbow')RAINBOW.forEach((col,i)=>{c.strokeStyle=col;c.lineWidth=4;c.beginPath();c.arc(0,30,44-i*4,Math.PI*1.15,Math.PI*1.85);c.stroke();});else{c.strokeStyle=fx.arc;c.lineWidth=8;c.lineCap='round';c.beginPath();c.arc(0,30,40,Math.PI*1.15,Math.PI*1.85);c.stroke();}for(let i=0;i<6;i++){const a=i*1.05+T;fxShape(fx.t,Math.cos(a)*30,Math.sin(a)*14-4,8,fx.cols[i%fx.cols.length],a);}}
@@ -844,9 +847,27 @@ function armShape(L){c.fillStyle=L.boy?L.outfit:SKIN;rr(0,-3,14.5,6,3);c.fill();
  c.fillStyle=SKIN;circ(15.5,0,3.7);c.fill();c.stroke();
  if(!L.boy&&!(L.acc&&DRESS[L.acc.dress])){c.fillStyle=L.outfit;circ(1.5,0,5.4);c.fill();c.stroke();c.fillStyle='rgba(255,255,255,.35)';circ(0,-2,2);c.fill();}}
 function arm(x,y,a,L){c.save();c.translate(x,y);c.rotate(a);armShape(L);c.restore();}
-function legsAndShoes(L,sw,air){const shoe=L.boy?L.boot:shade(L.outfit,-.12);
+/* 구두: 발 상자(x,y, 가로 9.5 세로 7) 기준으로 그림 */
+function shoeFoot(id,x,y,t){const ol=()=>{c.strokeStyle=OL;c.lineWidth=1;c.stroke();};t=t||T;
+ const base=(col)=>{c.fillStyle=col;rr(x,y,9.5,7,3.5);c.fill();ol();};
+ const shine=()=>{c.fillStyle='rgba(255,255,255,.6)';ell(x+6.5,y+2,1.8,1.1);c.fill();};
+ const shaft=(col,h)=>{c.fillStyle=col;rr(x+.3,y-h+3,7.4,h,2.5);c.fill();ol();};
+ if(id==='s_ribbon'){base('#ff8fb1');shine();c.fillStyle='#e64980';c.beginPath();c.moveTo(x+5,y+1);c.lineTo(x+1.8,y-1.6);c.lineTo(x+1.8,y+3.4);c.closePath();c.moveTo(x+5,y+1);c.lineTo(x+8.2,y-1.6);c.lineTo(x+8.2,y+3.4);c.closePath();c.fill();circ(x+5,y+1,1.2);c.fill();}
+ else if(id==='s_rain'){shaft('#ffd43b',11);base('#ffd43b');c.fillStyle='#f08c00';c.fillRect(x+.5,y+5.2,9,1.6);c.fillStyle='rgba(255,255,255,.65)';c.fillRect(x+1.6,y-6,1.4,8);}
+ else if(id==='s_sneaker'){base('#ffffff');c.fillStyle='#ff6b9a';c.beginPath();c.moveTo(x+2,y+4.2);c.lineTo(x+5,y+1.2);c.lineTo(x+6.2,y+1.2);c.lineTo(x+3.2,y+4.2);c.closePath();c.fill();
+  c.fillStyle=`hsl(${(t*240+x*20)%360},90%,62%)`;rr(x+.4,y+5.2,8.8,1.8,.9);c.fill();c.strokeStyle='#74c0fc';c.lineWidth=.8;line(x+4,y+1.5,x+7,y+1.5);}
+ else if(id==='s_ballet'){c.strokeStyle='#f783ac';c.lineWidth=1;for(let k=0;k<3;k++){line(x+1,y-1-k*4,x+7,y-4-k*4);line(x+7,y-1-k*4,x+1,y-4-k*4);}base('#ffc9de');shine();c.fillStyle='#f783ac';circ(x+4.8,y+.8,1.1);c.fill();}
+ else if(id==='s_heart'){c.fillStyle='#ff8fb1';rr(x,y+4.8,9.5,2.2,1.1);c.fill();ol();c.strokeStyle='#ff6b9a';c.lineWidth=1.3;line(x+1.5,y+4.8,x+4.8,y+1.6);line(x+8,y+4.8,x+4.8,y+1.6);c.fillStyle='#e03131';heart(x+4.8,y+1.4,5.2);c.fill();}
+ else if(id==='s_boots'){shaft('#f3e5d0',10);c.fillStyle='#fff';for(let k=0;k<4;k++){circ(x+1+k*2.4,y-7,1.9);c.fill();}base('#f3e5d0');c.fillStyle='#c9a882';c.fillRect(x+.5,y+5.2,9,1.4);c.fillStyle='#fff';circ(x+3,y+2.5,1.2);c.fill();}
+ else if(id==='s_ruby'){base('#e03131');shine();c.fillStyle='#fff';for(let k=0;k<4;k++){const tw=.5+.5*Math.sin(t*7+k*1.7+x);c.globalAlpha=tw;circ(x+1.8+k*2,y+1.6+(k%2)*2.6,.6);c.fill();}c.globalAlpha=1;}
+ else if(id==='s_star'){base('#364fc7');c.fillStyle='#ffe066';star(x+3,y+2.6,1.8);c.fill();star(x+6.8,y+3.8,1.4);c.fill();c.fillStyle='rgba(255,255,255,.5)';ell(x+6.5,y+1.6,1.4,.8);c.fill();}
+ else if(id==='s_rainbow'){c.save();rr(x,y,9.5,7,3.5);c.clip();['#ff6b6b','#ffa94d','#ffd43b','#69db7c','#4dabf7','#b197fc'].forEach((cl,k)=>{c.fillStyle=cl;c.fillRect(x,y+k*1.2,9.5,1.3);});c.restore();rr(x,y,9.5,7,3.5);ol();shine();}
+ else if(id==='s_glass'){c.fillStyle='rgba(205,240,255,.8)';rr(x,y,9.5,7,3.5);c.fill();c.strokeStyle='#74c0fc';c.lineWidth=1;c.stroke();c.fillStyle='#fff';ell(x+6.2,y+2,2.2,1.2);c.fill();
+  const tw=.5+.5*Math.sin(t*5+x);c.fillStyle=`rgba(255,255,255,${tw})`;star(x+2.4,y+.4,2.4*tw+.6);c.fill();}
+ else return false;return true;}
+function legsAndShoes(L,sw,air){const shoe=L.boy?L.boot:shade(L.outfit,-.12);const sid=!L.boy&&L.acc&&L.acc.shoes;
  const one=(x,y,h)=>{c.fillStyle=L.legs||SKIN;rr(x,y,6,h,3);c.fill();c.strokeStyle=OL;c.lineWidth=1;c.stroke();if(!L.boy){c.fillStyle='#fff';rr(x,y+h-8,6,6,2);c.fill();}};
- const foot=(x,y)=>{c.fillStyle=shoe;rr(x,y,9.5,7,3.5);c.fill();c.strokeStyle=OL;c.lineWidth=1;c.stroke();c.fillStyle='rgba(255,255,255,.55)';ell(x+6.5,y+2,1.8,1.1);c.fill();if(!L.boy){c.strokeStyle=shade(shoe,-.25);c.lineWidth=1.2;line(x+2,y+1.5,x+7,y+1.5);}};
+ const foot=(x,y)=>{if(sid&&shoeFoot(sid,x,y))return;c.fillStyle=shoe;rr(x,y,9.5,7,3.5);c.fill();c.strokeStyle=OL;c.lineWidth=1;c.stroke();c.fillStyle='rgba(255,255,255,.55)';ell(x+6.5,y+2,1.8,1.1);c.fill();if(!L.boy){c.strokeStyle=shade(shoe,-.25);c.lineWidth=1.2;line(x+2,y+1.5,x+7,y+1.5);}};
  if(air){one(-8,-26,16);one(2,-24,14);foot(-10,-12);foot(1,-10);}else{one(-8+sw,-26,20);one(2-sw,-26,20);foot(-10+sw,-8);foot(1-sw,-8);}}
 function drawWand(id,t){c.lineCap='round';const tw=.5+.5*Math.sin(t*6);
  const stick={w_candy:null,w_crystal:'#e7f5ff',w_moon:'#fff3bf',w_shooting:'#ffe066',w_snow:'#d0ebff',w_flower:'#8ce99a'}[id]||'#ffd6ea';
